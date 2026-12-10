@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d18"><title>ULTRON V1.2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 10%,#25334c,#0b1120 48%,#070a12);color:#f4f6fb;font-family:system-ui,Arial}main{max-width:640px;margin:auto;padding:22px 16px}.top{display:flex;justify-content:space-between}.brand{font-size:24px;font-weight:850;letter-spacing:5px}.ver{color:#ffc66d;border:1px solid #795b3a;border-radius:20px;padding:5px 9px;font-size:11px}.sub,.note{color:#9ba9bf;font-size:12px}.core{margin:35px auto 25px;width:165px;height:165px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff6d9 0,#ffc66d 7%,#e84c42 16%,#5a1d35 33%,#101b31 60%,#070b14 72%);box-shadow:0 0 28px #ff424b88,0 0 65px #e68b4b44;font-size:12px;letter-spacing:3px;font-weight:bold}.status{text-align:center;color:#ffc66d;font-size:12px;letter-spacing:1px;margin-bottom:16px}.panel{background:#101827ee;border:1px solid #29364d;border-radius:16px;padding:14px;margin:12px 0}#log{height:190px;overflow:auto;display:flex;flex-direction:column;gap:8px}.msg{padding:10px 12px;border-radius:12px;max-width:90%;font-size:14px;white-space:pre-wrap}.bot{background:#202c40}.user{background:#51212b;align-self:flex-end}.controls{display:flex;gap:8px;margin-top:10px}.controls input{flex:1;min-width:0;padding:12px;background:#080e19;border:1px solid #34445e;border-radius:10px;color:white}button,select{padding:12px;border-radius:10px;border:1px solid #42516a;background:#24334a;color:white;font-weight:700}button.primary{background:linear-gradient(135deg,#a92838,#e64c48);border:0}.wide{width:100%;margin-top:10px}.small{font-size:11px;color:#9ba9bf}select{width:100%;margin:7px 0}
+</style></head><body><main>
+<div class="top"><div><div class="brand">ULTRON</div><div class="sub">PERSONAL AI ASSISTANT</div></div><div class="ver">V1.2 MIC RESET</div></div>
+<div class="core">ULTRON CORE</div><div class="status" id="status">SYSTEM STANDBY</div>
+<section class="panel"><div id="log"><div class="msg bot">Namaste! Mic dabao aur chhota sentence bolo.</div></div>
+<label class="small" for="lang">Voice language</label><select id="lang"><option value="hi-IN">Hindi (India)</option><option value="en-IN">English (India)</option></select>
+<div class="controls"><input id="txt" placeholder="Type a command"><button id="send" class="primary">SEND</button></div>
+<button id="start" class="primary wide">🎙 START SPEAKING</button><button id="stop" class="wide">STOP / RESET MICROPHONE</button></section>
+<section class="panel"><b>Microphone status</b><p id="diag" class="note">Speech recognition support checking…</p><p class="note">Keep internet ON for speech recognition. Tap START once, speak a short sentence, then wait for the result.</p></section>
+</main>
+<script>
+const el=id=>document.getElementById(id), log=el('log'), status=el('status');
+function msg(t,who='bot'){let d=document.createElement('div');d.className='msg '+who;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
+function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang=/[\u0900-\u097F]/.test(t)?'hi-IN':'en-IN';speechSynthesis.speak(u)}
+function respond(q){q=q.trim();if(!q)return;msg(q,'user');el('txt').value='';let s=q.toLowerCase(),a;
+if(s.includes('hello')||s.includes('namaste')||s.includes('नमस्ते'))a='Namaste! ULTRON ready hai.';
+else if(s.includes('time')||s.includes('समय'))a='Abhi time '+new Date().toLocaleTimeString()+' hai.';
+else if(s.includes('date')||s.includes('तारीख'))a='Aaj ki date '+new Date().toLocaleDateString('en-IN')+' hai.';
+else if(s.includes('open youtube')){a='YouTube khol raha hoon.';window.open('https://youtube.com','_blank');}
+else a='Maine aapki baat sun li. Abhi basic demo commands hain: hello, time, date, open YouTube.';
+msg(a);say(a)}
+el('send').onclick=()=>respond(el('txt').value);el('txt').onkeydown=e=>{if(e.key==='Enter')respond(el('txt').value)};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null, active=false, starting=false;
+el('diag').textContent=SR?'Speech recognition available.':'Is browser mein speech recognition support nahi mila. Updated Chrome use karo.';
+function resetMic(){try{if(recognition){recognition.onend=null;recognition.onerror=null;recognition.onresult=null;recognition.abort();}}catch(e){} recognition=null;active=false;starting=false;el('start').disabled=false;el('stop').disabled=false;el('start').textContent='🎙 START SPEAKING';status.textContent='MICROPHONE RESET';}
+el('stop').onclick=()=>{resetMic();msg('Microphone reset kar diya. Ab START SPEAKING dabao.');};
+el('start').onclick=()=>{
+ if(!SR){msg('Speech recognition supported nahi hai. Chrome update karke HTTPS page par kholo.');return;}
+ if(active||starting){msg('Mic pehle se start ho raha hai. STOP / RESET dabao, phir dobara start karo.');return;}
+ try{
+  starting=true;el('start').disabled=true;status.textContent='MIC STARTING…';
+  const r=new SR();recognition=r;r.lang=el('lang').value;r.continuous=false;r.interimResults=true;r.maxAlternatives=1;
+  r.onstart=()=>{active=true;starting=false;status.textContent='LISTENING — AB BOLO';el('start').textContent='🎙 LISTENING…';};
+  r.onresult=e=>{let final='';let interim='';for(let i=e.resultIndex;i<e.results.length;i++){let t=e.results[i][0].transcript;if(e.results[i].isFinal)final+=t;else interim+=t;}if(interim)status.textContent='HEARING: '+interim;if(final){status.textContent='VOICE DETECTED';respond(final);}};
+  r.onerror=e=>{starting=false;active=false;status.textContent='VOICE ERROR: '+e.error;let m={'no-speech':'Awaaz detect nahi hui. Mic ke paas bolkar try karo.','audio-capture':'Microphone unavailable. Phone permission check karo.','not-allowed':'Chrome microphone permission Allow karo.','network':'Internet/speech service error.','service-not-allowed':'Speech service blocked. Chrome update aur HTTPS try karo.'}[e.error]||('Voice error: '+e.error);msg(m);el('start').disabled=false;el('start').textContent='🎙 START SPEAKING';};
+  r.onend=()=>{active=false;starting=false;el('start').disabled=false;el('start').textContent='🎙 START SPEAKING';if(status.textContent.startsWith('LISTENING')||status.textContent.startsWith('HEARING'))status.textContent='LISTENING ENDED';};
+  r.start();
+ }catch(e){starting=false;active=false;el('start').disabled=false;status.textContent='START FAILED';msg('Mic start nahi hua: '+e.name+'. STOP / RESET dabao, phir dobara try karo.');}
+};
+</script></body></html>
